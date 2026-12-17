@@ -1,0 +1,19 @@
+# Dados e resultados gerados (nunca entram no repositório)
+data/raw/
+results/
+
+# Segredos
+.env
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# JavaScript
+node_modules/
+
+# Bases de dados locais
+*.db

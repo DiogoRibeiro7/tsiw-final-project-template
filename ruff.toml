@@ -1,0 +1,8 @@
+# Configuração comum (ds, worker e api-python repetem-na nos respetivos pyproject.toml).
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# B008: Depends() nos argumentos é o padrão do FastAPI.
+ignore = ["B008"]

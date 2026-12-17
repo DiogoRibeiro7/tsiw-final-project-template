@@ -1,0 +1,61 @@
+# Variante Python da API. Quem escolher a variante JavaScript apaga este ficheiro e a pasta api-python.
+name: CI API Python
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API Python com PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: projeto
+          POSTGRES_PASSWORD: projeto
+          POSTGRES_DB: projeto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U projeto" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      CHAVE_SECRETA: chave-apenas-para-a-ci-com-mais-de-32-bytes
+      PGPASSWORD: projeto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ./ds -e ./worker -e "./api-python[dev]"
+      - run: ruff check api-python && ruff format --check api-python
+      - name: Migrações aplicadas e coerentes com os modelos
+        working-directory: api-python
+        env:
+          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/projeto
+        run: alembic upgrade head && alembic check
+      - name: Testes
+        working-directory: api-python
+        env:
+          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/projeto
+        run: pytest
+      - name: Ponta a ponta (API, tarefa e worker)
+        env:
+          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/ponta_a_ponta
+        run: |
+          psql -h localhost -U projeto -d projeto -c "CREATE DATABASE ponta_a_ponta"
+          scripts/teste_ponta_a_ponta.sh python
+
+  docker:
+    name: Imagens Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=python/' .env
+      - run: docker compose config --quiet
+      - run: docker compose build

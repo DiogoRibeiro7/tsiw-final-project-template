@@ -1,0 +1,65 @@
+# Variante JavaScript da API. Quem escolher a variante Python apaga este ficheiro e a pasta api-javascript.
+name: CI API JavaScript
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API JavaScript com PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: projeto
+          POSTGRES_PASSWORD: projeto
+          POSTGRES_DB: projeto
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U projeto" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      CHAVE_SECRETA: chave-apenas-para-a-ci-com-mais-de-32-bytes
+      PGPASSWORD: projeto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: api-javascript/package-lock.json
+      - run: npm ci
+        working-directory: api-javascript
+      - run: npm run lint
+        working-directory: api-javascript
+      - name: Migrações e testes
+        working-directory: api-javascript
+        env:
+          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/projeto
+        run: npm run migrar && npm test
+      # O worker é Python mesmo nesta variante, por isso o teste de ponta a ponta precisa dele.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ./ds -e ./worker
+      - name: Ponta a ponta (API, tarefa e worker)
+        env:
+          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/ponta_a_ponta
+        run: |
+          psql -h localhost -U projeto -d projeto -c "CREATE DATABASE ponta_a_ponta"
+          scripts/teste_ponta_a_ponta.sh javascript
+
+  docker:
+    name: Imagens Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env && sed -i 's/^COMPOSE_PROFILES=.*/COMPOSE_PROFILES=javascript/' .env
+      - run: docker compose config --quiet
+      - run: docker compose build

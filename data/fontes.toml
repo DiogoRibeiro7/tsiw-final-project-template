@@ -1,0 +1,13 @@
+# Uma entrada [[fonte]] por dataset. Os campos nome, url, ficheiro e licenca são obrigatórios.
+# Depois da primeira descarga, acrescentar o sha256 do ficheiro para garantir que
+# todos trabalham com os mesmos dados. O script mostra o valor depois da primeira descarga.
+#
+# Exemplo (retirar o # e usar a ligação direta indicada na página do dataset):
+#
+# [[fonte]]
+# nome = "Dry Bean (UCI)"
+# pagina = "https://archive.ics.uci.edu/dataset/602/dry+bean+dataset"
+# url = "<ligação direta para o ficheiro>"
+# ficheiro = "dry_bean.zip"
+# licenca = "CC BY 4.0"
+# sha256 = ""
