@@ -1,16 +1,16 @@
-// Aplicação Fastify. A especificação OpenAPI fica em /openapi.json e a documentação em /docs.
+// Fastify application. The OpenAPI specification is at /openapi.json and the docs at /docs.
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import Fastify from 'fastify';
 
-import { rotasV1 } from './rotas/v1.js';
+import { routesV1 } from './routes/v1.js';
 
-export async function criarApp({ db, config, logger = false }) {
+export async function createApp({ db, config, logger = false }) {
   const app = Fastify({ logger });
 
   await app.register(swagger, {
     openapi: {
-      info: { title: 'Projeto final TSIW', version: '0.1.0' },
+      info: { title: 'TSIW final project', version: '0.1.0' },
       components: {
         securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },
       },
@@ -18,15 +18,15 @@ export async function criarApp({ db, config, logger = false }) {
   });
   await app.register(swaggerUi, { routePrefix: '/docs' });
 
-  // Erros com o mesmo formato da API em Python: {"detail": ...}, e 422 nas validações.
-  app.setErrorHandler((erro, request, reply) => {
-    if (erro.validation) return reply.code(422).send({ detail: erro.validation });
-    const codigo = erro.statusCode ?? 500;
-    if (codigo >= 500) request.log.error(erro);
-    return reply.code(codigo).send({ detail: codigo >= 500 ? 'Erro interno' : erro.message });
+  // Errors in the same format as the Python API: {"detail": ...}, and 422 for validation.
+  app.setErrorHandler((error, request, reply) => {
+    if (error.validation) return reply.code(422).send({ detail: error.validation });
+    const code = error.statusCode ?? 500;
+    if (code >= 500) request.log.error(error);
+    return reply.code(code).send({ detail: code >= 500 ? 'Internal error' : error.message });
   });
 
-  await app.register(rotasV1(db, config), { prefix: '/api/v1' });
+  await app.register(routesV1(db, config), { prefix: '/api/v1' });
   app.get('/openapi.json', { schema: { hide: true } }, async () => app.swagger());
 
   return app;

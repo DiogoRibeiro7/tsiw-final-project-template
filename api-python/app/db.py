@@ -1,4 +1,4 @@
-"""Ligação à base de dados e sessões."""
+"""Database connection and sessions."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ class Base(DeclarativeBase):
     pass
 
 
-motor = create_engine(config.database_url, pool_pre_ping=True)
-SessaoLocal = sessionmaker(bind=motor, expire_on_commit=False)
+engine = create_engine(config.database_url, pool_pre_ping=True)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def obter_sessao() -> Iterator[Session]:
-    sessao = SessaoLocal()
+def get_session() -> Iterator[Session]:
+    session = SessionLocal()
     try:
-        yield sessao
+        yield session
     finally:
-        sessao.close()
+        session.close()

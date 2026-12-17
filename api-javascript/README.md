@@ -1,40 +1,40 @@
-# API em JavaScript (Fastify)
+# JavaScript API (Fastify)
 
-Variante da API para quem prefere JavaScript. Cumpre o mesmo contrato da API em Python
-(ver `../contrato/README.md`): mesmas rotas em `/api/v1`, mesmos campos JSON, mesmos códigos
-de resposta e o mesmo esquema da base de dados. O worker que corre o pacote de Data Science é
-o mesmo nas duas variantes e está em `../worker`.
+API variant for those who prefer JavaScript. It fulfills the same contract as the Python API
+(see `../contract/README.md`): same routes under `/api/v1`, same JSON fields, same response
+codes and the same database schema. The worker that runs the Data Science package is the same
+in both variants and is in `../worker`.
 
-## Estrutura
+## Structure
 
-| Pasta ou ficheiro | Papel |
+| Folder or file | Role |
 |---|---|
-| `src/rotas/` | Rotas HTTP. Validam o pedido, chamam um serviço e formatam a resposta |
-| `src/servicos/` | Regras de negócio (palavras-passe, tokens, criação idempotente de tarefas) |
-| `src/repositorios/` | Única camada que escreve SQL |
-| `src/esquemas.js` | Esquemas JSON de entrada e saída, que também geram a especificação OpenAPI |
-| `migrations/` | Migrações com node-pg-migrate. São a única forma de alterar o esquema |
-| `test/` | Testes com `node:test` contra uma base de dados PostgreSQL real |
+| `src/routes/` | HTTP routes. They validate the request, call a service and format the response |
+| `src/services/` | Business rules (passwords, tokens, idempotent creation of tasks) |
+| `src/repositories/` | The only layer that writes SQL |
+| `src/schemas.js` | JSON schemas for input and output, which also generate the OpenAPI specification |
+| `migrations/` | Migrations with node-pg-migrate. They are the only way to change the schema |
+| `test/` | Tests with `node:test` against a real PostgreSQL database |
 
-## Comandos
+## Commands
 
-Precisa de Node 22 e de uma base de dados PostgreSQL acessível em `DATABASE_URL`.
+You need Node 22 and a PostgreSQL database reachable at `DATABASE_URL`.
 
 ```bash
 npm ci
-export DATABASE_URL=postgresql://projeto:projeto@localhost:5432/projeto
-npm run migrar          # aplica as migrações
-npm test                # testes (apagam o conteúdo das tabelas, usar uma base de dados de teste)
+export DATABASE_URL=postgresql://project:project@localhost:5432/project
+npm run migrate         # applies the migrations
+npm test                # tests (they empty the tables, so use a test database)
 npm run lint            # ESLint
-npm start               # servidor em http://localhost:8000, documentação em /docs
-PALAVRA_PASSE=... npm run criar-utilizador -- --email admin@exemplo.pt --papel administrador
+npm start               # server at http://localhost:8000, documentation at /docs
+USER_PASSWORD=... npm run create-user -- --email admin@example.com --role admin
 ```
 
-## Regras
+## Rules
 
-- O esquema muda só por migração nova (`npx node-pg-migrate create nome -m migrations`).
-  Uma coluna nova na tabela `tarefas` obriga a atualizar também o worker e o contrato.
-- Um tipo de tarefa novo entra primeiro em `../contrato/tipos_tarefa.json` e no registo do
-  worker. A API recusa com 422 qualquer tipo que não esteja no contrato.
-- As palavras-passe usam scrypt no mesmo formato da variante em Python. Há um teste que o
-  confirma com um hash gerado em Python.
+- The schema changes only through a new migration (`npx node-pg-migrate create name -m migrations`).
+  A new column in the `tasks` table also means updating the worker and the contract.
+- A new task type goes first into `../contract/task_types.json` and into the worker's registry.
+  The API rejects with 422 any type that is not in the contract.
+- Passwords use scrypt in the same format as the Python variant. A test confirms it with a hash
+  generated in Python.

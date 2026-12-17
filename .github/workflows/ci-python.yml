@@ -1,5 +1,5 @@
-# Variante Python da API. Quem escolher a variante JavaScript apaga este ficheiro e a pasta api-python.
-name: CI API Python
+# Python variant of the API. If you choose the JavaScript variant, delete this file and the api-python folder.
+name: CI Python API
 
 on:
   push:
@@ -10,23 +10,23 @@ permissions:
 
 jobs:
   api:
-    name: API Python com PostgreSQL
+    name: Python API with PostgreSQL
     runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_USER: projeto
-          POSTGRES_PASSWORD: projeto
-          POSTGRES_DB: projeto
+          POSTGRES_USER: project
+          POSTGRES_PASSWORD: project
+          POSTGRES_DB: project
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U projeto" --health-interval 5s
+          --health-cmd "pg_isready -U project" --health-interval 5s
           --health-timeout 5s --health-retries 10
     env:
-      CHAVE_SECRETA: chave-apenas-para-a-ci-com-mais-de-32-bytes
-      PGPASSWORD: projeto
+      SECRET_KEY: key-only-for-ci-with-more-than-32-bytes
+      PGPASSWORD: project
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,25 +34,25 @@ jobs:
           python-version: "3.12"
       - run: pip install -e ./ds -e ./worker -e "./api-python[dev]"
       - run: ruff check api-python && ruff format --check api-python
-      - name: Migrações aplicadas e coerentes com os modelos
+      - name: Migrations applied and consistent with the models
         working-directory: api-python
         env:
-          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/projeto
+          DATABASE_URL: postgresql://project:project@localhost:5432/project
         run: alembic upgrade head && alembic check
-      - name: Testes
+      - name: Tests
         working-directory: api-python
         env:
-          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/projeto
+          DATABASE_URL: postgresql://project:project@localhost:5432/project
         run: pytest
-      - name: Ponta a ponta (API, tarefa e worker)
+      - name: End to end (API, task and worker)
         env:
-          DATABASE_URL: postgresql://projeto:projeto@localhost:5432/ponta_a_ponta
+          DATABASE_URL: postgresql://project:project@localhost:5432/end_to_end
         run: |
-          psql -h localhost -U projeto -d projeto -c "CREATE DATABASE ponta_a_ponta"
-          scripts/teste_ponta_a_ponta.sh python
+          psql -h localhost -U project -d project -c "CREATE DATABASE end_to_end"
+          scripts/end_to_end_test.sh python
 
   docker:
-    name: Imagens Docker
+    name: Docker images
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

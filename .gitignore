@@ -1,8 +1,8 @@
-# Dados e resultados gerados (nunca entram no repositório)
+# Generated data and results (they never go into the repository)
 data/raw/
 results/
 
-# Segredos
+# Secrets
 .env
 
 # Python
@@ -15,5 +15,5 @@ __pycache__/
 # JavaScript
 node_modules/
 
-# Bases de dados locais
+# Local databases
 *.db

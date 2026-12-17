@@ -1,58 +1,58 @@
-.PHONY: instalar dados lint testes ponta-a-ponta reproduzir subir admin
+.PHONY: install data lint test end-to-end reproduce up admin
 
-# Variante da API: python ou javascript. Exemplo: make testes VARIANTE=javascript
-VARIANTE ?= python
+# API variant: python or javascript. Example: make test VARIANT=javascript
+VARIANT ?= python
 
-ifeq ($(VARIANTE),python)
+ifeq ($(VARIANT),python)
 ADMIN = python -m app.cli
 else
 ADMIN = node src/cli.js
 endif
 
-# Instala o pacote de Data Science, o worker e a API da variante escolhida.
-instalar:
+# Installs the Data Science package, the worker and the API of the chosen variant.
+install:
 	pip install -e "./ds[dev]" -e "./worker[dev]"
-ifeq ($(VARIANTE),python)
+ifeq ($(VARIANT),python)
 	pip install -e "./api-python[dev]"
 else
 	cd api-javascript && npm ci
 endif
 
-# Descarrega os dados das fontes listadas em data/fontes.toml.
-dados:
-	python scripts/descarregar_dados.py
+# Downloads the data from the sources listed in data/sources.toml.
+data:
+	python scripts/download_data.py
 
 lint:
 	ruff check ds worker scripts
 	ruff format --check ds worker scripts
-ifeq ($(VARIANTE),python)
+ifeq ($(VARIANT),python)
 	ruff check api-python && ruff format --check api-python
 else
 	cd api-javascript && npm run lint
 endif
 
-# A API em JavaScript testa contra DATABASE_URL (base de dados de teste, as tabelas são apagadas).
-# A API em Python usa SQLite se DATABASE_URL não estiver definida.
-testes:
+# The JavaScript API is tested against DATABASE_URL (a test database: the tables are emptied).
+# The Python API uses SQLite when DATABASE_URL is not set.
+test:
 	cd ds && pytest
 	cd worker && pytest
-ifeq ($(VARIANTE),python)
+ifeq ($(VARIANT),python)
 	cd api-python && pytest
 else
-	cd api-javascript && npm run migrar && npm test
+	cd api-javascript && npm run migrate && npm test
 endif
 
-# Migrações, API, uma tarefa e o worker, sem Docker (precisa de uma base de dados vazia).
-ponta-a-ponta:
-	scripts/teste_ponta_a_ponta.sh $(VARIANTE)
+# Migrations, API, one task and the worker, without Docker (needs an empty database).
+end-to-end:
+	scripts/end_to_end_test.sh $(VARIANT)
 
-# Reproduz todas as tabelas e figuras do relatório.
-reproduzir:
-	python -m projeto_ds.experiencias --config configs/experiencia.toml --saida results
+# Reproduces every table and figure of the report.
+reproduce:
+	python -m project_ds.experiments --config configs/experiment.toml --output results
 
-subir:
+up:
 	docker compose up --build
 
-# Cria o primeiro administrador: make admin EMAIL=nome@exemplo.pt
+# Creates the first administrator: make admin EMAIL=name@example.com
 admin:
-	docker compose exec api-$(VARIANTE) $(ADMIN) --email $(EMAIL) --papel administrador
+	docker compose exec api-$(VARIANT) $(ADMIN) --email $(EMAIL) --role admin

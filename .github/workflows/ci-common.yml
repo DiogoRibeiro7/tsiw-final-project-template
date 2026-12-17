@@ -1,0 +1,51 @@
+# Parts shared by both variants: Data Science package, worker and reproduction.
+name: CI common
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ds:
+    name: Data Science package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e "./ds[dev]"
+      - run: ruff check ds scripts && ruff format --check ds scripts
+      - run: pytest
+        working-directory: ds
+
+  worker:
+    name: Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ./ds -e "./worker[dev]"
+      - run: ruff check worker && ruff format --check worker
+      - run: pytest
+        working-directory: worker
+
+  reproduction:
+    name: Reproduction of a small experiment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ./ds
+      - run: python -m project_ds.experiments --config configs/experiment_ci.toml --output results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-results
+          path: results/

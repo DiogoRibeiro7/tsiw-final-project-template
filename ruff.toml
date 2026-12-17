@@ -1,8 +1,8 @@
-# Configuração comum (ds, worker e api-python repetem-na nos respetivos pyproject.toml).
+# Shared configuration (ds, worker and api-python repeat it in their own pyproject.toml).
 line-length = 100
 target-version = "py311"
 
 [lint]
 select = ["E", "F", "I", "UP", "B"]
-# B008: Depends() nos argumentos é o padrão do FastAPI.
+# B008: Depends() in arguments is the FastAPI pattern.
 ignore = ["B008"]

@@ -1,0 +1,13 @@
+# One [[source]] entry per dataset. The fields name, url, file and license are required.
+# After the first download, add the sha256 of the file to guarantee that everyone works
+# with the same data. The script shows the value after the first download.
+#
+# Example (remove the # and use the direct link given on the dataset page):
+#
+# [[source]]
+# name = "Dry Bean (UCI)"
+# page = "https://archive.ics.uci.edu/dataset/602/dry+bean+dataset"
+# url = "<direct link to the file>"
+# file = "dry_bean.zip"
+# license = "CC BY 4.0"
+# sha256 = ""

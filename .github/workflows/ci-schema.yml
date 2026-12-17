@@ -1,0 +1,54 @@
+# Confirms that the migrations of both API variants create the same database schema.
+# Once you choose a variant, delete this file together with the other variant.
+name: CI schema
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    name: Alembic and node-pg-migrate create the same schema
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: project
+          POSTGRES_PASSWORD: project
+          POSTGRES_DB: project
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U project" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGPASSWORD: project
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e ./api-python
+      - run: npm ci
+        working-directory: api-javascript
+      - name: Apply both migrations
+        run: |
+          for db in schema_python schema_javascript; do
+            psql -h localhost -U project -d project -c "CREATE DATABASE $db"
+          done
+          (cd api-python && DATABASE_URL=postgresql://project:project@localhost:5432/schema_python alembic upgrade head)
+          (cd api-javascript && DATABASE_URL=postgresql://project:project@localhost:5432/schema_javascript npm run migrate)
+      - name: Compare columns and indexes
+        run: |
+          for db in schema_python schema_javascript; do
+            psql -v ON_ERROR_STOP=1 -h localhost -U project -d $db -At -f scripts/describe_schema.sql > /tmp/$db.txt
+            test -s /tmp/$db.txt
+          done
+          diff /tmp/schema_python.txt /tmp/schema_javascript.txt

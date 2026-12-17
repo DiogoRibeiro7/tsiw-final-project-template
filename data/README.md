@@ -1,7 +1,7 @@
-# Dados
+# Data
 
-Os dados nunca entram no repositório, mesmo quando a licença o permitiria. Há três razões: algumas licenças proíbem a redistribuição, os ficheiros grandes tornam o repositório lento, e assim fica sempre claro de onde vieram os dados.
+The data never goes into the repository, even when the license would allow it. There are three reasons: some licenses forbid redistribution, large files make the repository slow, and this way it is always clear where the data came from.
 
-- `fontes.toml` lista cada fonte com a ligação, o ficheiro, a licença e o SHA-256.
-- `make dados` (ou `python scripts/descarregar_dados.py`) descarrega tudo para `data/raw/`, que está no `.gitignore`.
-- A ficha de cada fonte fica em `docs/ficha_de_dados.md`.
+- `sources.toml` lists each source with its link, file, license and SHA-256.
+- `make data` (or `python scripts/download_data.py`) downloads everything to `data/raw/`, which is in `.gitignore`.
+- The data sheet of each source is in `docs/data_sheet.md`.

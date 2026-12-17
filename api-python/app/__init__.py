@@ -1,1 +1,1 @@
-"""Backend do projeto, em camadas: api (rotas), services (regras), repositories (dados)."""
+"""Backend of the project, in layers: api (routes), services (rules), repositories (data)."""

@@ -1,7 +1,7 @@
-# Sobe o sistema completo: base de dados, uma das duas APIs (com migrações) e o worker.
-#   cp .env.example .env        (escolher a variante em COMPOSE_PROFILES: python ou javascript)
+# Starts the whole system: database, one of the two APIs (with migrations) and the worker.
+#   cp .env.example .env        (choose the variant in COMPOSE_PROFILES: python or javascript)
 #   docker compose up --build
-# A documentação da API fica em http://localhost:8000/docs
+# The API documentation is at http://localhost:8000/docs
 
 services:
   db:
@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      - dados_db:/var/lib/postgresql/data
+      - db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
@@ -30,7 +30,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/saude')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -47,12 +47,12 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/api/v1/saude').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 20
 
-  # O worker é o mesmo nas duas variantes. Espera pela API ativa, que é quem aplica as migrações.
+  # The worker is the same in both variants. It waits for the active API, which applies the migrations.
   worker:
     build:
       context: .
@@ -68,4 +68,4 @@ services:
     restart: on-failure
 
 volumes:
-  dados_db:
+  db_data:

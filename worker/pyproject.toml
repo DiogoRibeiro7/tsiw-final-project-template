@@ -3,12 +3,12 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "projeto-worker"
+name = "project-worker"
 version = "0.1.0"
-description = "Worker que executa as tarefas da tabela tarefas com o pacote de Data Science."
+description = "Worker that runs the tasks in the tasks table with the Data Science package."
 requires-python = ">=3.11"
 dependencies = [
-  "projeto-ds",
+  "project-ds",
   "sqlalchemy>=2.0",
   "psycopg[binary]>=3.1",
 ]

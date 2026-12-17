@@ -1,4 +1,4 @@
-# Worker em Python, igual para as duas variantes de API. Construído a partir da raiz:
+# Python worker, the same for both API variants. Built from the root:
 #   docker build -f worker/Dockerfile .
 FROM python:3.12-slim
 
@@ -7,7 +7,7 @@ WORKDIR /srv
 
 COPY ds /srv/ds
 COPY worker /srv/worker
-COPY contrato /srv/contrato
+COPY contract /srv/contract
 RUN pip install --no-cache-dir /srv/ds /srv/worker
 
-CMD ["python", "-m", "projeto_worker"]
+CMD ["python", "-m", "project_worker"]

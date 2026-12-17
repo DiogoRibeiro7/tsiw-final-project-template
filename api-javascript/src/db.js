@@ -1,6 +1,6 @@
-// Ligação à base de dados. Só a camada de repositórios usa o pool diretamente.
+// Database connection. Only the repositories layer uses the pool directly.
 import pg from 'pg';
 
-export function criarPool(databaseUrl) {
+export function createPool(databaseUrl) {
   return new pg.Pool({ connectionString: databaseUrl });
 }

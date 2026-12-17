@@ -1,18 +1,18 @@
-// Configuração lida de variáveis de ambiente (ver .env.example na raiz).
+// Configuration read from environment variables (see .env.example in the root).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const aqui = path.dirname(fileURLToPath(import.meta.url));
+const here = path.dirname(fileURLToPath(import.meta.url));
 
-// Contrato partilhado com o worker. Por omissão, contrato/tipos_tarefa.json na raiz do repositório.
-const ficheiroTipos =
-  process.env.FICHEIRO_TIPOS_TAREFA ?? path.resolve(aqui, '../../contrato/tipos_tarefa.json');
+// Contract shared with the worker. By default, contract/task_types.json in the repository root.
+const taskTypesFile =
+  process.env.TASK_TYPES_FILE ?? path.resolve(here, '../../contract/task_types.json');
 
 export const config = Object.freeze({
-  databaseUrl: process.env.DATABASE_URL ?? 'postgresql://projeto:projeto@localhost:5432/projeto',
-  chaveSecreta: process.env.CHAVE_SECRETA ?? 'apenas-para-desenvolvimento-mudar',
-  minutosToken: Number(process.env.MINUTOS_TOKEN ?? 60),
-  porta: Number(process.env.PORTA ?? 8000),
-  tiposTarefa: new Set(JSON.parse(readFileSync(ficheiroTipos, 'utf8')).tipos),
+  databaseUrl: process.env.DATABASE_URL ?? 'postgresql://project:project@localhost:5432/project',
+  secretKey: process.env.SECRET_KEY ?? 'for-local-development-only-change-me',
+  tokenMinutes: Number(process.env.TOKEN_MINUTES ?? 60),
+  port: Number(process.env.PORT ?? 8000),
+  taskTypes: new Set(JSON.parse(readFileSync(taskTypesFile, 'utf8')).types),
 });

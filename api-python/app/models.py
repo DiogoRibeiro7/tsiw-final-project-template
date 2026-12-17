@@ -1,4 +1,4 @@
-"""Modelos da base de dados. Qualquer alteração aqui exige uma migração nova (alembic)."""
+"""Database models. Any change here needs a new migration (alembic)."""
 
 from __future__ import annotations
 
@@ -10,53 +10,51 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
 
-# JSONB em PostgreSQL, JSON nos testes com SQLite (ver contrato/README.md).
-JSONB_OU_JSON = JSON().with_variant(JSONB(), "postgresql")
+# JSONB in PostgreSQL, JSON in the tests with SQLite (see contract/README.md).
+JSONB_OR_JSON = JSON().with_variant(JSONB(), "postgresql")
 
-PAPEIS = ("administrador", "utilizador")
-ESTADOS = ("pendente", "em_curso", "concluida", "falhada")
+ROLES = ("admin", "user")
+STATUSES = ("pending", "running", "completed", "failed")
 
 
-def agora() -> datetime:
+def now() -> datetime:
     return datetime.now(UTC)
 
 
-class Utilizador(Base):
-    __tablename__ = "utilizadores"
+class User(Base):
+    __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
-    hash_palavra_passe: Mapped[str] = mapped_column(String(255))
-    papel: Mapped[str] = mapped_column(
-        String(20), default="utilizador", server_default="utilizador"
-    )
-    criado_em: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=agora, server_default=func.now()
+    password_hash: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(20), default="user", server_default="user")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, server_default=func.now()
     )
 
 
-class Tarefa(Base):
-    """Tarefa assíncrona. O worker (pasta worker/) executa-a e guarda o resultado ou o erro."""
+class Task(Base):
+    """Asynchronous task. The worker (worker/ folder) runs it and stores the result or the error."""
 
-    __tablename__ = "tarefas"
+    __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    tipo: Mapped[str] = mapped_column(String(100))
-    parametros: Mapped[dict] = mapped_column(
-        JSONB_OU_JSON, default=dict, server_default=text("'{}'")
+    type: Mapped[str] = mapped_column(String(100))
+    parameters: Mapped[dict] = mapped_column(
+        JSONB_OR_JSON, default=dict, server_default=text("'{}'")
     )
-    estado: Mapped[str] = mapped_column(
-        String(20), default="pendente", server_default="pendente", index=True
+    status: Mapped[str] = mapped_column(
+        String(20), default="pending", server_default="pending", index=True
     )
-    tentativas: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
-    max_tentativas: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
-    resultado: Mapped[dict | None] = mapped_column(JSONB_OU_JSON, nullable=True)
-    erro: Mapped[str | None] = mapped_column(Text, nullable=True)
-    chave_idempotencia: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
-    dono_id: Mapped[int] = mapped_column(ForeignKey("utilizadores.id"))
-    criada_em: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=agora, server_default=func.now()
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    max_attempts: Mapped[int] = mapped_column(Integer, default=3, server_default="3")
+    result: Mapped[dict | None] = mapped_column(JSONB_OR_JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, server_default=func.now()
     )
-    atualizada_em: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=agora, onupdate=agora, server_default=func.now()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, onupdate=now, server_default=func.now()
     )

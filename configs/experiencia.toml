@@ -1,6 +1,0 @@
-# Configuração da experiência que gera as tabelas do relatório.
-# Mudar aqui, nunca no código. O mesmo ficheiro dá sempre os mesmos resultados.
-n = 2000
-taxas_falta = [0.05, 0.10, 0.25, 0.50]
-repeticoes = 20
-semente_inicial = 2026

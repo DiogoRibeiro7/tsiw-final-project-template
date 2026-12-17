@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "projeto-ds"
+name = "project-ds"
 version = "0.1.0"
-description = "Pacote de Data Science do projeto final (métodos, experiências e testes)."
+description = "Data Science package of the final project (methods, experiments and tests)."
 requires-python = ">=3.11"
 dependencies = [
   "numpy>=1.26",
@@ -19,7 +19,7 @@ dev = [
 ]
 
 [project.scripts]
-reproduzir = "projeto_ds.experiencias:main"
+reproduce = "project_ds.experiments:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

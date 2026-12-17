@@ -1,18 +1,18 @@
 {
-  "name": "projeto-api-javascript",
+  "name": "project-api-javascript",
   "version": "0.1.0",
   "private": true,
-  "description": "API em JavaScript do projeto final: rotas, base de dados, autenticação e criação de tarefas.",
+  "description": "JavaScript API of the final project: routes, database, authentication and task creation.",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node src/servidor.js",
-    "migrar": "node-pg-migrate up --migrations-dir migrations",
+    "start": "node src/server.js",
+    "migrate": "node-pg-migrate up --migrations-dir migrations",
     "test": "node --test --test-concurrency=1",
     "lint": "eslint .",
-    "criar-utilizador": "node src/cli.js"
+    "create-user": "node src/cli.js"
   },
   "dependencies": {
     "@fastify/swagger": "^9.9.5",

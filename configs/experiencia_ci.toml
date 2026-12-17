@@ -1,5 +1,0 @@
-# Versão pequena da experiência, usada na CI para confirmar que a reprodução funciona.
-n = 300
-taxas_falta = [0.10, 0.30]
-repeticoes = 3
-semente_inicial = 2026

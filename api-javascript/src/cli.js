@@ -1,43 +1,43 @@
-// Cria um utilizador a partir da linha de comandos (por exemplo, o primeiro administrador).
-// Uso: npm run criar-utilizador -- --email admin@exemplo.pt --papel administrador
-// A palavra-passe é lida da variável PALAVRA_PASSE ou pedida no terminal.
+// Creates a user from the command line (for example, the first administrator).
+// Usage: npm run create-user -- --email admin@example.com --role admin
+// The password is read from the USER_PASSWORD variable or asked for in the terminal.
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 
 import { config } from './config.js';
-import { criarPool } from './db.js';
-import * as repo from './repositorios/utilizadores.js';
-import { gerarHash } from './servicos/seguranca.js';
+import { createPool } from './db.js';
+import * as repo from './repositories/users.js';
+import { hashPassword } from './services/security.js';
 
 const { values } = parseArgs({
   options: {
     email: { type: 'string' },
-    papel: { type: 'string', default: 'utilizador' },
+    role: { type: 'string', default: 'user' },
   },
 });
-if (!values.email || !['administrador', 'utilizador'].includes(values.papel)) {
-  console.error('Uso: --email <email> [--papel administrador|utilizador]');
+if (!values.email || !['admin', 'user'].includes(values.role)) {
+  console.error('Usage: --email <email> [--role admin|user]');
   process.exit(2);
 }
 
-let palavraPasse = process.env.PALAVRA_PASSE;
-if (!palavraPasse) {
+let password = process.env.USER_PASSWORD;
+if (!password) {
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  palavraPasse = await terminal.question('Palavra-passe: ');
+  password = await terminal.question('Password: ');
   terminal.close();
 }
 
-const db = criarPool(config.databaseUrl);
+const db = createPool(config.databaseUrl);
 try {
-  if (await repo.porEmail(db, values.email)) {
-    console.log('Já existe um utilizador com esse email.');
+  if (await repo.byEmail(db, values.email)) {
+    console.log('There is already a user with that email.');
   } else {
-    await repo.criar(db, {
+    await repo.create(db, {
       email: values.email,
-      hashPalavraPasse: gerarHash(palavraPasse),
-      papel: values.papel,
+      passwordHash: hashPassword(password),
+      role: values.role,
     });
-    console.log(`Utilizador ${values.email} criado com o papel ${values.papel}.`);
+    console.log(`User ${values.email} created with the role ${values.role}.`);
   }
 } finally {
   await db.end();

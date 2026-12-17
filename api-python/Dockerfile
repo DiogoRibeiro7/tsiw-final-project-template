@@ -1,12 +1,12 @@
-# API em Python. Construída a partir da raiz do repositório:
+# Python API. Built from the root of the repository:
 #   docker build -f api-python/Dockerfile .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    FICHEIRO_TIPOS_TAREFA=/srv/contrato/tipos_tarefa.json
+    TASK_TYPES_FILE=/srv/contract/task_types.json
 WORKDIR /srv
 
-COPY contrato /srv/contrato
+COPY contract /srv/contract
 COPY api-python /srv/api-python
 RUN pip install --no-cache-dir /srv/api-python
 

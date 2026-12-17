@@ -1,12 +1,12 @@
-# Aplicação web
+# Web application
 
-O framework é livre (React, Vue, Svelte, Angular ou páginas servidas pelo backend).
+The framework is your choice (React, Vue, Svelte, Angular or pages served by the backend).
 
-Requisitos mínimos:
+Minimum requirements:
 
-- Autenticação contra `POST /api/v1/auth/token`, com o token guardado em memória e enviado no cabeçalho `Authorization: Bearer`.
-- Operar o sistema: lançar tarefas, acompanhar o estado e ver os resultados.
-- Visualizar os resultados da experiência (tabelas e gráficos com intervalos de confiança).
-- Cumprir as WCAG 2.2 de nível AA nas páginas principais, verificado com o axe-core.
+- Authentication against `POST /api/v1/auth/token`, with the token kept in memory and sent in the `Authorization: Bearer` header.
+- Operate the system: launch tasks, follow their status and see the results.
+- Visualize the results of the experiment (tables and charts with confidence intervals).
+- Meet WCAG 2.2 level AA on the main pages, checked with axe-core.
 
-A API está descrita em `http://localhost:8000/openapi.json`. Gerar o cliente a partir desta especificação (por exemplo, com `openapi-typescript`) em vez de escrever os pedidos à mão, para que uma mudança na API apareça como erro de compilação.
+The API is described at `http://localhost:8000/openapi.json`. Generate the client from this specification (for example, with `openapi-typescript`) instead of writing the requests by hand, so that a change in the API shows up as a compilation error.

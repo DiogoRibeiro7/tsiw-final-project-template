@@ -1,16 +1,16 @@
-# API em JavaScript. Construída a partir da raiz do repositório:
+# JavaScript API. Built from the root of the repository:
 #   docker build -f api-javascript/Dockerfile .
 FROM node:22-slim
 
 ENV NODE_ENV=production \
-    FICHEIRO_TIPOS_TAREFA=/srv/contrato/tipos_tarefa.json
+    TASK_TYPES_FILE=/srv/contract/task_types.json
 WORKDIR /srv
 
-COPY contrato /srv/contrato
+COPY contract /srv/contract
 COPY api-javascript/package.json api-javascript/package-lock.json /srv/api-javascript/
 WORKDIR /srv/api-javascript
 RUN npm ci --omit=dev
 COPY api-javascript /srv/api-javascript
 
 EXPOSE 8000
-CMD ["sh", "-c", "npm run migrar && npm start"]
+CMD ["sh", "-c", "npm run migrate && npm start"]

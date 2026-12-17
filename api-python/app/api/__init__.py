@@ -1,1 +1,1 @@
-"""Rotas HTTP. Só validam pedidos, chamam serviços e formatam respostas."""
+"""HTTP routes. They only validate requests, call services and format responses."""

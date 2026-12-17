@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "projeto-api-python"
+name = "project-api-python"
 version = "0.1.0"
-description = "API em Python do projeto final: rotas, base de dados, autenticação e criação de tarefas."
+description = "Python API of the final project: routes, database, authentication and task creation."
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.110",
@@ -35,5 +35,5 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-# B008: Depends() nos argumentos é o padrão do FastAPI.
+# B008: Depends() in arguments is the FastAPI pattern.
 ignore = ["B008"]

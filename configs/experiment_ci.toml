@@ -1,0 +1,5 @@
+# Small version of the experiment, used in CI to confirm that the reproduction works.
+n = 300
+missing_rates = [0.10, 0.30]
+repetitions = 3
+initial_seed = 2026

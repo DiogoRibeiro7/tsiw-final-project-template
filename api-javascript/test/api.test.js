@@ -1,20 +1,20 @@
-// Testes da API contra uma base de dados PostgreSQL real (DATABASE_URL), já migrada.
-// Cada teste começa com as tabelas vazias.
+// API tests against a real PostgreSQL database (DATABASE_URL), already migrated.
+// Each test starts with empty tables.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 
-import { criarApp } from '../src/app.js';
+import { createApp } from '../src/app.js';
 import { config } from '../src/config.js';
-import { criarPool } from '../src/db.js';
-import * as repoUtilizadores from '../src/repositorios/utilizadores.js';
-import { gerarHash } from '../src/servicos/seguranca.js';
+import { createPool } from '../src/db.js';
+import * as usersRepo from '../src/repositories/users.js';
+import { hashPassword } from '../src/services/security.js';
 
 let db;
 let app;
 
 before(async () => {
-  db = criarPool(config.databaseUrl);
-  app = await criarApp({ db, config });
+  db = createPool(config.databaseUrl);
+  app = await createApp({ db, config });
 });
 
 after(async () => {
@@ -23,164 +23,160 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  await db.query('TRUNCATE tarefas, utilizadores RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE tasks, users RESTART IDENTITY CASCADE');
 });
 
-async function criarUtilizador(email, papel = 'utilizador') {
-  await repoUtilizadores.criar(db, {
-    email,
-    hashPalavraPasse: gerarHash('palavra-secreta'),
-    papel,
-  });
+async function createUser(email, role = 'user') {
+  await usersRepo.create(db, { email, passwordHash: hashPassword('secret-password'), role });
 }
 
 async function token(email) {
-  const resposta = await app.inject({
+  const response = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/token',
-    payload: { email, palavra_passe: 'palavra-secreta' },
+    payload: { email, password: 'secret-password' },
   });
-  assert.equal(resposta.statusCode, 200);
-  return { authorization: `Bearer ${resposta.json().access_token}` };
+  assert.equal(response.statusCode, 200);
+  return { authorization: `Bearer ${response.json().access_token}` };
 }
 
-test('saúde responde sem autenticação', async () => {
-  const resposta = await app.inject({ method: 'GET', url: '/api/v1/saude' });
-  assert.equal(resposta.statusCode, 200);
-  assert.deepEqual(resposta.json(), { estado: 'ok' });
+test('health answers without authentication', async () => {
+  const response = await app.inject({ method: 'GET', url: '/api/v1/health' });
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), { status: 'ok' });
 });
 
-test('credenciais erradas dão 401 e pedido sem token dá 401', async () => {
-  await criarUtilizador('ana@exemplo.pt');
-  const errada = await app.inject({
+test('wrong credentials give 401 and a request without a token gives 401', async () => {
+  await createUser('ana@example.com');
+  const wrong = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/token',
-    payload: { email: 'ana@exemplo.pt', palavra_passe: 'errada' },
+    payload: { email: 'ana@example.com', password: 'wrong' },
   });
-  assert.equal(errada.statusCode, 401);
-  const semToken = await app.inject({ method: 'GET', url: '/api/v1/utilizadores/eu' });
-  assert.equal(semToken.statusCode, 401);
-  assert.ok(semToken.json().detail);
+  assert.equal(wrong.statusCode, 401);
+  const withoutToken = await app.inject({ method: 'GET', url: '/api/v1/users/me' });
+  assert.equal(withoutToken.statusCode, 401);
+  assert.ok(withoutToken.json().detail);
 });
 
-test('só o administrador cria utilizadores, e o email repetido dá 409', async () => {
-  await criarUtilizador('admin@exemplo.pt', 'administrador');
-  await criarUtilizador('ana@exemplo.pt');
-  const novo = { email: 'rui@exemplo.pt', palavra_passe: 'palavra-secreta' };
+test('only the administrator creates users, and a repeated email gives 409', async () => {
+  await createUser('admin@example.com', 'admin');
+  await createUser('ana@example.com');
+  const newUser = { email: 'rui@example.com', password: 'secret-password' };
 
-  const comum = await app.inject({
+  const regular = await app.inject({
     method: 'POST',
-    url: '/api/v1/utilizadores',
-    headers: await token('ana@exemplo.pt'),
-    payload: novo,
+    url: '/api/v1/users',
+    headers: await token('ana@example.com'),
+    payload: newUser,
   });
-  assert.equal(comum.statusCode, 403);
+  assert.equal(regular.statusCode, 403);
 
-  const cabecalhos = await token('admin@exemplo.pt');
-  const criado = await app.inject({
+  const headers = await token('admin@example.com');
+  const created = await app.inject({
     method: 'POST',
-    url: '/api/v1/utilizadores',
-    headers: cabecalhos,
-    payload: novo,
+    url: '/api/v1/users',
+    headers,
+    payload: newUser,
   });
-  assert.equal(criado.statusCode, 201);
-  assert.deepEqual(criado.json(), { id: 3, email: 'rui@exemplo.pt', papel: 'utilizador' });
+  assert.equal(created.statusCode, 201);
+  assert.deepEqual(created.json(), { id: 3, email: 'rui@example.com', role: 'user' });
 
-  const repetido = await app.inject({
+  const repeated = await app.inject({
     method: 'POST',
-    url: '/api/v1/utilizadores',
-    headers: cabecalhos,
-    payload: novo,
+    url: '/api/v1/users',
+    headers,
+    payload: newUser,
   });
-  assert.equal(repetido.statusCode, 409);
+  assert.equal(repeated.statusCode, 409);
 });
 
-test('pedido inválido dá 422', async () => {
-  await criarUtilizador('admin@exemplo.pt', 'administrador');
-  const resposta = await app.inject({
+test('an invalid request gives 422', async () => {
+  await createUser('admin@example.com', 'admin');
+  const response = await app.inject({
     method: 'POST',
-    url: '/api/v1/utilizadores',
-    headers: await token('admin@exemplo.pt'),
-    payload: { email: 'curta@exemplo.pt', palavra_passe: 'curta' },
+    url: '/api/v1/users',
+    headers: await token('admin@example.com'),
+    payload: { email: 'short@example.com', password: 'short' },
   });
-  assert.equal(resposta.statusCode, 422);
+  assert.equal(response.statusCode, 422);
 });
 
-test('criar tarefa é idempotente e tipo desconhecido dá 422', async () => {
-  await criarUtilizador('ana@exemplo.pt');
-  const cabecalhos = await token('ana@exemplo.pt');
-  const pedido = {
-    tipo: 'experiencia_exemplo',
-    parametros: { repeticoes: 2 },
-    chave_idempotencia: 'abc',
+test('task creation is idempotent and an unknown type gives 422', async () => {
+  await createUser('ana@example.com');
+  const headers = await token('ana@example.com');
+  const request = {
+    type: 'example_experiment',
+    parameters: { repetitions: 2 },
+    idempotency_key: 'abc',
   };
 
-  const primeira = await app.inject({
+  const first = await app.inject({
     method: 'POST',
-    url: '/api/v1/tarefas',
-    headers: cabecalhos,
-    payload: pedido,
+    url: '/api/v1/tasks',
+    headers,
+    payload: request,
   });
-  assert.equal(primeira.statusCode, 201);
-  const tarefa = primeira.json();
-  assert.equal(tarefa.estado, 'pendente');
-  assert.equal(tarefa.tentativas, 0);
-  assert.deepEqual(tarefa.parametros, { repeticoes: 2 });
-  assert.equal(tarefa.resultado, null);
+  assert.equal(first.statusCode, 201);
+  const task = first.json();
+  assert.equal(task.status, 'pending');
+  assert.equal(task.attempts, 0);
+  assert.deepEqual(task.parameters, { repetitions: 2 });
+  assert.equal(task.result, null);
 
-  const segunda = await app.inject({
+  const second = await app.inject({
     method: 'POST',
-    url: '/api/v1/tarefas',
-    headers: cabecalhos,
-    payload: pedido,
+    url: '/api/v1/tasks',
+    headers,
+    payload: request,
   });
-  assert.equal(segunda.statusCode, 200);
-  assert.equal(segunda.json().id, tarefa.id);
+  assert.equal(second.statusCode, 200);
+  assert.equal(second.json().id, task.id);
 
-  const desconhecida = await app.inject({
+  const unknown = await app.inject({
     method: 'POST',
-    url: '/api/v1/tarefas',
-    headers: cabecalhos,
-    payload: { tipo: 'nao_existe' },
+    url: '/api/v1/tasks',
+    headers,
+    payload: { type: 'does_not_exist' },
   });
-  assert.equal(desconhecida.statusCode, 422);
+  assert.equal(unknown.statusCode, 422);
 });
 
-test('cada utilizador só vê as suas tarefas e o administrador vê todas', async () => {
-  await criarUtilizador('admin@exemplo.pt', 'administrador');
-  await criarUtilizador('ana@exemplo.pt');
-  await criarUtilizador('rui@exemplo.pt');
-  const ana = await token('ana@exemplo.pt');
-  const rui = await token('rui@exemplo.pt');
+test('each user sees only their own tasks and the administrator sees all of them', async () => {
+  await createUser('admin@example.com', 'admin');
+  await createUser('ana@example.com');
+  await createUser('rui@example.com');
+  const ana = await token('ana@example.com');
+  const rui = await token('rui@example.com');
 
-  const criada = await app.inject({
+  const created = await app.inject({
     method: 'POST',
-    url: '/api/v1/tarefas',
+    url: '/api/v1/tasks',
     headers: ana,
-    payload: { tipo: 'experiencia_exemplo' },
+    payload: { type: 'example_experiment' },
   });
-  const id = criada.json().id;
+  const id = created.json().id;
 
-  const alheia = await app.inject({ method: 'GET', url: `/api/v1/tarefas/${id}`, headers: rui });
-  assert.equal(alheia.statusCode, 404);
-  const propria = await app.inject({ method: 'GET', url: `/api/v1/tarefas/${id}`, headers: ana });
-  assert.equal(propria.statusCode, 200);
+  const foreign = await app.inject({ method: 'GET', url: `/api/v1/tasks/${id}`, headers: rui });
+  assert.equal(foreign.statusCode, 404);
+  const own = await app.inject({ method: 'GET', url: `/api/v1/tasks/${id}`, headers: ana });
+  assert.equal(own.statusCode, 200);
 
-  const listaRui = await app.inject({ method: 'GET', url: '/api/v1/tarefas', headers: rui });
-  assert.deepEqual(listaRui.json(), []);
-  const listaAdmin = await app.inject({
+  const ruiList = await app.inject({ method: 'GET', url: '/api/v1/tasks', headers: rui });
+  assert.deepEqual(ruiList.json(), []);
+  const adminList = await app.inject({
     method: 'GET',
-    url: '/api/v1/tarefas',
-    headers: await token('admin@exemplo.pt'),
+    url: '/api/v1/tasks',
+    headers: await token('admin@example.com'),
   });
-  assert.equal(listaAdmin.json().length, 1);
+  assert.equal(adminList.json().length, 1);
 });
 
-test('a especificação OpenAPI lista as rotas', async () => {
-  const resposta = await app.inject({ method: 'GET', url: '/openapi.json' });
-  assert.equal(resposta.statusCode, 200);
-  const caminhos = Object.keys(resposta.json().paths);
-  for (const caminho of ['/api/v1/auth/token', '/api/v1/tarefas', '/api/v1/tarefas/{tarefaId}']) {
-    assert.ok(caminhos.includes(caminho), caminho);
+test('the OpenAPI specification lists the routes', async () => {
+  const response = await app.inject({ method: 'GET', url: '/openapi.json' });
+  assert.equal(response.statusCode, 200);
+  const paths = Object.keys(response.json().paths);
+  for (const path of ['/api/v1/auth/token', '/api/v1/tasks', '/api/v1/tasks/{taskId}']) {
+    assert.ok(paths.includes(path), path);
   }
 });

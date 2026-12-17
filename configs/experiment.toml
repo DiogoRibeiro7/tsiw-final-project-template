@@ -1,0 +1,6 @@
+# Configuration of the experiment that generates the tables of the report.
+# Change it here, never in the code. The same file always gives the same results.
+n = 2000
+missing_rates = [0.05, 0.10, 0.25, 0.50]
+repetitions = 20
+initial_seed = 2026

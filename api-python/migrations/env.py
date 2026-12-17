@@ -1,32 +1,32 @@
-"""Ambiente do Alembic. Usa os modelos de app.models para o autogenerate e o alembic check."""
+"""Alembic environment. Uses the models in app.models for autogenerate and alembic check."""
 
 from logging.config import fileConfig
 
 from alembic import context
 
-from app import models  # noqa: F401 - regista as tabelas no metadata
-from app.db import Base, motor
+from app import models  # noqa: F401 - registers the tables in the metadata
+from app.db import Base, engine
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name)
 
-alvo = Base.metadata
+target = Base.metadata
 
 
-def correr_offline() -> None:
-    context.configure(url=str(motor.url), target_metadata=alvo, literal_binds=True)
+def run_offline() -> None:
+    context.configure(url=str(engine.url), target_metadata=target, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
-def correr_online() -> None:
-    with motor.connect() as ligacao:
-        context.configure(connection=ligacao, target_metadata=alvo)
+def run_online() -> None:
+    with engine.connect() as connection:
+        context.configure(connection=connection, target_metadata=target)
         with context.begin_transaction():
             context.run_migrations()
 
 
 if context.is_offline_mode():
-    correr_offline()
+    run_offline()
 else:
-    correr_online()
+    run_online()

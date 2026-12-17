@@ -1,4 +1,4 @@
-"""Configuração lida de variáveis de ambiente (ver .env.example na raiz)."""
+"""Configuration read from environment variables (see .env.example in the root)."""
 
 from __future__ import annotations
 
@@ -7,37 +7,37 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-# Contrato partilhado com o worker. Por omissão, contrato/tipos_tarefa.json na raiz do repositório.
-FICHEIRO_TIPOS = Path(
+# Contract shared with the worker. By default, contract/task_types.json in the repository root.
+TASK_TYPES_FILE = Path(
     os.environ.get(
-        "FICHEIRO_TIPOS_TAREFA",
-        Path(__file__).resolve().parents[2] / "contrato" / "tipos_tarefa.json",
+        "TASK_TYPES_FILE",
+        Path(__file__).resolve().parents[2] / "contract" / "task_types.json",
     )
 )
 
 
 @dataclass(frozen=True)
-class Configuracao:
+class Config:
     database_url: str
-    chave_secreta: str
-    minutos_token: int
-    tipos_tarefa: frozenset[str]
+    secret_key: str
+    token_minutes: int
+    task_types: frozenset[str]
 
 
-def normalizar_url(url: str) -> str:
-    """Aceita postgresql://, o formato do .env partilhado com a API em JavaScript."""
+def normalize_url(url: str) -> str:
+    """Accepts postgresql://, the format of the .env shared with the JavaScript API."""
     if url.startswith("postgresql://"):
         return "postgresql+psycopg://" + url[len("postgresql://") :]
     return url
 
 
-def carregar() -> Configuracao:
-    return Configuracao(
-        database_url=normalizar_url(os.environ.get("DATABASE_URL", "sqlite:///./local.db")),
-        chave_secreta=os.environ.get("CHAVE_SECRETA", "apenas-para-desenvolvimento-mudar"),
-        minutos_token=int(os.environ.get("MINUTOS_TOKEN", "60")),
-        tipos_tarefa=frozenset(json.loads(FICHEIRO_TIPOS.read_text(encoding="utf-8"))["tipos"]),
+def load() -> Config:
+    return Config(
+        database_url=normalize_url(os.environ.get("DATABASE_URL", "sqlite:///./local.db")),
+        secret_key=os.environ.get("SECRET_KEY", "for-local-development-only-change-me"),
+        token_minutes=int(os.environ.get("TOKEN_MINUTES", "60")),
+        task_types=frozenset(json.loads(TASK_TYPES_FILE.read_text(encoding="utf-8"))["types"]),
     )
 
 
-config = carregar()
+config = load()
