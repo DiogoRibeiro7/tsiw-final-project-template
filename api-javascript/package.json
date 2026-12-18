@@ -5,7 +5,7 @@
   "description": "JavaScript API of the final project: routes, database, authentication and task creation.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node src/server.js",

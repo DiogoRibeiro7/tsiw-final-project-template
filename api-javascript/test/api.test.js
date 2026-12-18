@@ -142,6 +142,28 @@ test('task creation is idempotent and an unknown type gives 422', async () => {
   assert.equal(unknown.statusCode, 422);
 });
 
+test('an idempotency key belongs to its owner', async () => {
+  await createUser('ana@example.com');
+  await createUser('rui@example.com');
+  const payload = { type: 'example_experiment', idempotency_key: 'shared' };
+
+  const first = await app.inject({
+    method: 'POST',
+    url: '/api/v1/tasks',
+    headers: await token('ana@example.com'),
+    payload,
+  });
+  const second = await app.inject({
+    method: 'POST',
+    url: '/api/v1/tasks',
+    headers: await token('rui@example.com'),
+    payload,
+  });
+  assert.equal(first.statusCode, 201);
+  assert.equal(second.statusCode, 201);
+  assert.notEqual(first.json().id, second.json().id);
+});
+
 test('each user sees only their own tasks and the administrator sees all of them', async () => {
   await createUser('admin@example.com', 'admin');
   await createUser('ana@example.com');
