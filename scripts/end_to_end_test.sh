@@ -5,7 +5,7 @@
 #
 # Needs DATABASE_URL pointing to an empty PostgreSQL database (used only for this test), the
 # chosen variant installed (pip install -e ./api-python, or npm ci in api-javascript) and the
-# worker installed (pip install -e ./ds -e ./worker).
+# worker installed (pip install -e ./ds -e ./worker). The API listens on PORT (8000 by default).
 set -euo pipefail
 
 VARIANT="${1:?give the variant: python or javascript}"
@@ -43,7 +43,7 @@ for _ in $(seq 1 30); do
 done
 curl -sf "$BASE/health" > /dev/null || { echo "The API did not start" >&2; exit 1; }
 
-field() { python3 -c "import json, sys; print(json.load(sys.stdin)['$1'])"; }
+field() { python -c "import json, sys; print(json.load(sys.stdin)['$1'])"; }
 
 TOKEN=$(curl -sf -X POST "$BASE/auth/token" -H 'Content-Type: application/json' \
   -d "{\"email\": \"$EMAIL\", \"password\": \"$USER_PASSWORD\"}" | field access_token)
@@ -55,11 +55,11 @@ ID=$(curl -sf -X POST "$BASE/tasks" -H "$AUTH" -H 'Content-Type: application/jso
 echo "Task $ID created by the API in $VARIANT"
 
 cd "$ROOT"
-python3 -m project_worker --once
+python -m project_worker --once
 
 TASK=$(curl -sf "$BASE/tasks/$ID" -H "$AUTH")
 STATUS=$(echo "$TASK" | field status)
-ROWS=$(echo "$TASK" | python3 -c "import json, sys; print(len(json.load(sys.stdin)['result']['rows']))")
+ROWS=$(echo "$TASK" | python -c "import json, sys; print(len(json.load(sys.stdin)['result']['rows']))")
 echo "Status: $STATUS, rows in the result: $ROWS"
 [ "$STATUS" = "completed" ] && [ "$ROWS" -gt 0 ]
 echo "End-to-end test finished with the $VARIANT variant"

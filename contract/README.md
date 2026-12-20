@@ -32,7 +32,7 @@ The API (in Python or JavaScript) and the worker (always in Python, because it r
 | `max_attempts` | integer | after this many attempts the task becomes `failed` |
 | `result` | JSONB, optional | written by the worker when the task completes |
 | `error` | text, optional | last error message |
-| `idempotency_key` | text (100), unique, optional | the same request with the same key returns the existing task |
+| `idempotency_key` | text (100), optional, unique per owner | the same user with the same key gets the existing task; two users may use the same key |
 | `owner_id` | integer, foreign key to `users` | |
 | `created_at`, `updated_at` | timestamp with time zone | |
 
@@ -40,7 +40,7 @@ The API (in Python or JavaScript) and the worker (always in Python, because it r
 
 - **The API** creates users and tasks (status `pending`) and reads the status and the result.
 - **The worker** claims the oldest pending task with `FOR UPDATE SKIP LOCKED`, sets it to `running`, executes it and writes `completed` with the result, or sets it back to `pending` with the error (up to `max_attempts`, then `failed`).
-- **The migrations** belong to the chosen API (Alembic in Python, node-pg-migrate in JavaScript). Both create exactly the same schema, including the defaults in the database (`role` = `user`, `status` = `pending`, `attempts` = 0, `max_attempts` = 3, `parameters` = `{}` and the timestamps with `now()`).
+- **The migrations** belong to the chosen API (Alembic in Python, node-pg-migrate in JavaScript). Both create exactly the same schema, including the defaults in the database (`role` = `user`, `status` = `pending`, `attempts` = 0, `max_attempts` = 3, `parameters` = `{}` and the timestamps with `now()`) and the unique constraint `uq_tasks_owner_id_idempotency_key` on (`owner_id`, `idempotency_key`).
 
 ## How it is checked
 

@@ -21,10 +21,14 @@ export const up = (pgm) => {
     max_attempts: { type: 'integer', notNull: true, default: 3 },
     result: { type: 'jsonb' },
     error: { type: 'text' },
-    idempotency_key: { type: 'varchar(100)', unique: true },
+    idempotency_key: { type: 'varchar(100)' },
     owner_id: { type: 'integer', notNull: true, references: 'users' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
     updated_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
+  });
+  // The idempotency key belongs to its owner: two users may use the same key.
+  pgm.addConstraint('tasks', 'uq_tasks_owner_id_idempotency_key', {
+    unique: ['owner_id', 'idempotency_key'],
   });
   pgm.createIndex('tasks', 'status', { name: 'ix_tasks_status' });
 };

@@ -35,6 +35,15 @@ def test_task_creation_is_idempotent(client):
     assert first.json()["id"] == second.json()["id"]
 
 
+def test_idempotency_key_belongs_to_its_owner(client):
+    request = {"type": "example_experiment", "idempotency_key": "shared"}
+    mine = client.post("/api/v1/tasks", json=request, headers=auth_header(client, ADMIN))
+    theirs = client.post("/api/v1/tasks", json=request, headers=auth_header(client, STUDENT))
+    assert mine.status_code == 201
+    assert theirs.status_code == 201
+    assert mine.json()["id"] != theirs.json()["id"]
+
+
 def test_unknown_type(client):
     response = client.post(
         "/api/v1/tasks", json={"type": "does_not_exist"}, headers=auth_header(client, STUDENT)

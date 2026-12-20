@@ -1,6 +1,6 @@
 # Data sheet
 
-Fill in one sheet per source, by the first checkpoint (week 3).
+Fill in one sheet per source, as soon as you start using it.
 
 ## Name of the source
 

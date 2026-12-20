@@ -47,7 +47,9 @@ def upgrade() -> None:
         sa.Column(
             "updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()
         ),
-        sa.UniqueConstraint("idempotency_key"),
+        sa.UniqueConstraint(
+            "owner_id", "idempotency_key", name="uq_tasks_owner_id_idempotency_key"
+        ),
     )
     op.create_index("ix_tasks_status", "tasks", ["status"])
 
